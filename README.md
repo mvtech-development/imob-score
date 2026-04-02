@@ -89,9 +89,27 @@ Open:
 
 If OCR runtime/language data is not configured, the API still works and stores the OCR fallback/raw analyzer note.
 
+
+## Production hardening included
+
+- Security filter requires `X-API-KEY` for non-public endpoints (`/dashboard/**`, `/brokers/**`, `/agencies/**`).
+- CORS is locked to a configurable origin (`CORS_ALLOWED_ORIGIN`).
+- Public endpoint rate limiting is enabled via in-memory limiter (`PUBLIC_RATE_LIMIT_RPM`, default 60/min/IP).
+- Flyway migrations are enabled and baseline schema is tracked in `db/migration/V1__init_schema.sql`.
+- Hibernate is set to `ddl-auto: validate` to avoid schema drift in production.
+- Demo seed data is disabled by default (`APP_SEED_ENABLED=false`).
+- Upload validation enforces image mime types and 5MB max upload constraints.
+
+### Required env for deployment
+
+- `DASHBOARD_API_KEY` (strong random secret)
+- `VITE_DASHBOARD_API_KEY` (must match backend API key for dashboard calls)
+- `CORS_ALLOWED_ORIGIN` (your deployed frontend origin)
+- `APP_SEED_ENABLED=false` in production
+
 ## Non-goals intentionally excluded
 
-- Authentication/authorization
+- Full user/account authentication system (RBAC + user lifecycle)
 - CRM integrations
 - WhatsApp automation
 - Microservices

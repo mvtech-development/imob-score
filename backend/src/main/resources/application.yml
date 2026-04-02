@@ -5,11 +5,17 @@ spring:
     password: ${DB_PASSWORD:postgres}
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
     properties:
       hibernate:
         format_sql: true
     show-sql: false
+  flyway:
+    enabled: true
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
 
 server:
   port: ${PORT:8080}
@@ -17,3 +23,17 @@ server:
 ocr:
   tessdata:
     path: ${OCR_TESSDATA_PATH:}
+
+app:
+  seed:
+    enabled: ${APP_SEED_ENABLED:false}
+
+security:
+  dashboard:
+    api-key: ${DASHBOARD_API_KEY:}
+  cors:
+    allowed-origin: ${CORS_ALLOWED_ORIGIN:http://localhost:5173}
+
+rate-limit:
+  public:
+    requests-per-minute: ${PUBLIC_RATE_LIMIT_RPM:60}

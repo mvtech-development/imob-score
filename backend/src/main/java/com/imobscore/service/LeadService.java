@@ -7,6 +7,8 @@ import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import jakarta.persistence.EntityNotFoundException;
+
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.file.Files;
@@ -16,6 +18,8 @@ import java.util.UUID;
 
 @Service
 public class LeadService {
+
+    private static final long MAX_UPLOAD_SIZE_BYTES = 5 * 1024 * 1024;
 
     private final AgencyRepository agencyRepository;
     private final BrokerRepository brokerRepository;
@@ -46,8 +50,8 @@ public class LeadService {
 
     @Transactional
     public Lead createLead(LeadCreateRequest req) {
-        Agency agency = agencyRepository.findById(req.agencyId()).orElseThrow();
-        Broker broker = brokerRepository.findById(req.brokerId()).orElseThrow();
+        Agency agency = agencyRepository.findById(req.agencyId()).orElseThrow(() -> new EntityNotFoundException("Agency not found"));
+        Broker broker = brokerRepository.findById(req.brokerId()).orElseThrow(() -> new EntityNotFoundException("Broker not found"));
 
         Lead lead = new Lead();
         lead.setAgency(agency);
@@ -73,7 +77,18 @@ public class LeadService {
 
     @Transactional
     public LeadAttachment uploadAndProcess(Long leadId, AttachmentType type, MultipartFile file) throws IOException {
-        Lead lead = leadRepository.findById(leadId).orElseThrow();
+        Lead lead = leadRepository.findById(leadId).orElseThrow(() -> new EntityNotFoundException("Lead not found"));
+
+        if (file.isEmpty()) {
+            throw new IllegalArgumentException("Uploaded file is empty");
+        }
+        if (file.getSize() > MAX_UPLOAD_SIZE_BYTES) {
+            throw new IllegalArgumentException("File exceeds max size of 5MB");
+        }
+        String contentType = file.getContentType();
+        if (contentType == null || !(contentType.equals("image/png") || contentType.equals("image/jpeg") || contentType.equals("image/jpg"))) {
+            throw new IllegalArgumentException("Only PNG or JPG images are supported");
+        }
 
         Path uploadDir = Path.of("uploads");
         Files.createDirectories(uploadDir);

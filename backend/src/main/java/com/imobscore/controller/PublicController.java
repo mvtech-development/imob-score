@@ -14,12 +14,13 @@ import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import jakarta.persistence.EntityNotFoundException;
+
 import java.io.IOException;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/public")
-@CrossOrigin
 public class PublicController {
 
     private final QualificationLinkRepository linkRepository;
@@ -32,7 +33,7 @@ public class PublicController {
 
     @GetMapping("/q/{linkSlug}")
     public QualificationLinkResponse getLink(@PathVariable String linkSlug) {
-        QualificationLink link = linkRepository.findBySlugAndActiveTrue(linkSlug).orElseThrow();
+        QualificationLink link = linkRepository.findBySlugAndActiveTrue(linkSlug).orElseThrow(() -> new EntityNotFoundException("Qualification link not found"));
         return new QualificationLinkResponse(
                 link.getAgency().getId(),
                 link.getAgency().getName(),

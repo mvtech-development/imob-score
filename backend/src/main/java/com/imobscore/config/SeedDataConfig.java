@@ -9,8 +9,10 @@ import com.imobscore.repository.QualificationLinkRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
 @Configuration
+@ConditionalOnProperty(value = "app.seed.enabled", havingValue = "true")
 public class SeedDataConfig {
 
     @Bean
