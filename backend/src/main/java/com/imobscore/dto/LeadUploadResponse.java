@@ -5,7 +5,9 @@ public record LeadUploadResponse(
         String type,
         Integer extractedSerasaScore,
         String extractedBank,
+        String extractedConsortium,
         String extractedCreditAmount,
-        String extractedInstallment
+        String extractedInstallment,
+        Boolean ocrValidated
 ) {
 }

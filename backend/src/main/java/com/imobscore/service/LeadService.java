@@ -52,14 +52,22 @@ public class LeadService {
     public Lead createLead(LeadCreateRequest req) {
         Agency agency = agencyRepository.findById(req.agencyId()).orElseThrow(() -> new EntityNotFoundException("Agency not found"));
         Broker broker = brokerRepository.findById(req.brokerId()).orElseThrow(() -> new EntityNotFoundException("Broker not found"));
+        if (!broker.getAgency().getId().equals(agency.getId())) {
+            throw new IllegalArgumentException("Broker does not belong to this agency");
+        }
+
+        String phone = DocumentValidator.onlyDigits(req.phone());
+        if (!DocumentValidator.isValidPhoneBr(phone)) {
+            throw new IllegalArgumentException("Invalid phone number. Use 11 digits");
+        }
 
         Lead lead = new Lead();
         lead.setAgency(agency);
         lead.setBroker(broker);
-        lead.setName(req.name());
-        lead.setPhone(req.phone());
-        lead.setPropertyType(req.propertyType());
-        lead.setDesiredLocation(req.desiredLocation());
+        lead.setName(req.name().trim());
+        lead.setPhone(phone);
+        lead.setPropertyType(normalizeOptionalText(req.propertyType()));
+        lead.setDesiredLocation(normalizeOptionalText(req.desiredLocation()));
         lead.setDesiredPropertyValue(req.desiredPropertyValue());
         lead.setCapitalSource(req.capitalSource());
         lead.setAvailableOwnFunds(req.availableOwnFunds());
@@ -68,8 +76,7 @@ public class LeadService {
         lead.setPreApprovedCreditValue(req.preApprovedCreditValue());
         lead = leadRepository.save(lead);
 
-        LeadScore score = scoringService.calculate(lead, false);
-        leadScoreRepository.save(score);
+        LeadScore score = saveOrUpdateLeadScore(lead, scoringService.calculate(lead, false));
         lead.setSummary(summaryService.buildSummary(lead, score));
 
         return leadRepository.save(lead);
@@ -94,14 +101,18 @@ public class LeadService {
         Files.createDirectories(uploadDir);
         String fileName = UUID.randomUUID() + "-" + file.getOriginalFilename();
         Path target = uploadDir.resolve(fileName);
-        Files.write(target, file.getBytes());
+        byte[] fileBytes = file.getBytes();
+        Files.write(target, fileBytes);
 
-        Map<String, Object> ocr = nativeOcrService.analyzeImage(file.getBytes(), type);
+        Map<String, Object> ocr = nativeOcrService.analyzeImage(fileBytes, type);
 
         LeadAttachment att = new LeadAttachment();
         att.setLead(lead);
         att.setType(type);
         att.setFilePath(target.toString());
+        att.setFileName(file.getOriginalFilename());
+        att.setContentType(contentType);
+        att.setFileData(fileBytes);
         att.setOcrRawResponse(ocr.toString());
 
         if (type == AttachmentType.SERASA_SCREENSHOT && ocr.get("serasaScore") != null) {
@@ -112,20 +123,22 @@ public class LeadService {
 
         if (type == AttachmentType.FINANCING_PROOF) {
             att.setExtractedBank((String) ocr.get("bank"));
+            att.setExtractedConsortium((String) ocr.get("consortium"));
             BigDecimal credit = parseBigDecimal(ocr.get("creditAmount"));
             BigDecimal installment = parseBigDecimal(ocr.get("installment"));
             att.setExtractedCreditAmount(credit);
             att.setExtractedInstallment(installment);
             lead.setExtractedBank((String) ocr.get("bank"));
+            lead.setExtractedConsortium((String) ocr.get("consortium"));
             lead.setExtractedCreditAmount(credit);
             lead.setExtractedInstallment(installment);
+
         }
 
         attachmentRepository.save(att);
         leadRepository.save(lead);
 
-        LeadScore score = scoringService.calculate(lead, true);
-        leadScoreRepository.save(score);
+        LeadScore score = saveOrUpdateLeadScore(lead, scoringService.calculate(lead, true));
         lead.setSummary(summaryService.buildSummary(lead, score));
         leadRepository.save(lead);
 
@@ -149,5 +162,29 @@ public class LeadService {
         } catch (Exception e) {
             return null;
         }
+    }
+
+    private String normalizeOptionalText(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    private LeadScore saveOrUpdateLeadScore(Lead lead, LeadScore calculated) {
+        LeadScore persisted = leadScoreRepository.findByLeadId(lead.getId())
+                .orElseGet(() -> {
+                    LeadScore score = new LeadScore();
+                    score.setLead(lead);
+                    return score;
+                });
+
+        persisted.setEstimatedCapacity(calculated.getEstimatedCapacity());
+        persisted.setFinancialFitRatio(calculated.getFinancialFitRatio());
+        persisted.setClassification(calculated.getClassification());
+        persisted.setScore(calculated.getScore());
+
+        return leadScoreRepository.save(persisted);
     }
 }

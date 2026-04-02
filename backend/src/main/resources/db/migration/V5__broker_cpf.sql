@@ -1,0 +1,6 @@
+ALTER TABLE brokers
+    ADD COLUMN IF NOT EXISTS cpf VARCHAR(11);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_brokers_cpf
+    ON brokers (cpf)
+    WHERE cpf IS NOT NULL;

@@ -59,8 +59,12 @@ public class PublicController {
                 att.getType().name(),
                 att.getExtractedSerasaScore(),
                 att.getExtractedBank(),
+                att.getExtractedConsortium(),
                 att.getExtractedCreditAmount() != null ? att.getExtractedCreditAmount().toPlainString() : null,
-                att.getExtractedInstallment() != null ? att.getExtractedInstallment().toPlainString() : null
+                att.getExtractedInstallment() != null ? att.getExtractedInstallment().toPlainString() : null,
+                att.getExtractedCreditAmount() != null
+                        && att.getExtractedConsortium() != null
+                        && !att.getExtractedConsortium().isBlank()
         );
     }
 }

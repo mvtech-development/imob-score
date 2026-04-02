@@ -7,6 +7,7 @@ public record AgencyDashboardResponse(
         Integer totalLeads,
         Integer highQualityLeads,
         Double completionRate,
-        List<LeadViewResponse> leads
+        List<LeadViewResponse> leads,
+        List<BrokerBreakdownResponse> brokers
 ) {
 }

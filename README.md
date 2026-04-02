@@ -17,6 +17,7 @@ AI-powered real estate lead qualification platform positioned between traffic ac
 5. Lead scoring engine with HIGH/MEDIUM/LOW classes
 6. Auto-generated commercial summary for each lead
 7. Broker and agency dashboards with ranking + metrics
+8. Multi-tenant onboarding with auth (agency + N brokers)
 
 ## Backend setup
 
@@ -35,10 +36,11 @@ Environment variables (see `.env.example`):
 
 ### Default seed data
 
-On first boot, the app seeds:
+On first boot (fresh database), the app seeds:
 
 - Agency: `Imob Prime`
 - Broker: `Carla Vendas`
+- Broker login: `carla@imobprime.com` / `123456`
 - Qualification Link Slug: `imob-prime-carla`
 
 ## Frontend setup
@@ -51,15 +53,53 @@ npm run dev
 
 Open:
 
+- Onboarding/signup/login: `http://localhost:5173/`
 - Qualification flow: `http://localhost:5173/q/imob-prime-carla`
 - Broker dashboard: `http://localhost:5173/dashboard/broker/1`
 - Agency dashboard: `http://localhost:5173/dashboard/agency/1`
 
+## Run full stack with Docker
+
+```bash
+docker compose up --build -d
+```
+
+Services:
+
+- Frontend (Vite): `http://localhost:5173`
+- Backend API: `http://localhost:8080`
+- PostgreSQL: `localhost:5432` (`postgres/postgres`, db: `imob_score`)
+
+Useful checks:
+
+```bash
+curl http://localhost:8080/public/q/imob-prime-carla
+curl -X POST http://localhost:8080/public/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"carla@imobprime.com","password":"123456"}'
+```
+
+Stop everything:
+
+```bash
+docker compose down
+```
+
+Stop and remove volumes (fresh DB):
+
+```bash
+docker compose down -v
+```
+
 ## API Endpoints
 
 - `GET /public/q/{linkSlug}`
+- `POST /public/auth/signup`
+- `POST /public/auth/login`
+- `GET /public/auth/agencies` (dropdown de imobiliárias para signup de corretor)
 - `POST /public/leads`
 - `POST /public/leads/{id}/upload`
+- `POST /brokers` (authenticated agency user adds broker)
 - `GET /brokers/{id}/leads`
 - `GET /agencies/{id}/leads`
 - `GET /dashboard/broker/{id}`
@@ -92,7 +132,8 @@ If OCR runtime/language data is not configured, the API still works and stores t
 
 ## Production hardening included
 
-- Security filter requires `X-API-KEY` for non-public endpoints (`/dashboard/**`, `/brokers/**`, `/agencies/**`).
+- Security filter requires auth token (`Authorization: Bearer <token>`) for non-public endpoints (`/dashboard/**`, `/brokers/**`, `/agencies/**`).
+- `X-API-KEY` can still be used as optional fallback for non-public endpoints when configured.
 - CORS is locked to a configurable origin (`CORS_ALLOWED_ORIGIN`).
 - Public endpoint rate limiting is enabled via in-memory limiter (`PUBLIC_RATE_LIMIT_RPM`, default 60/min/IP).
 - Flyway migrations are enabled and baseline schema is tracked in `db/migration/V1__init_schema.sql`.
@@ -103,13 +144,11 @@ If OCR runtime/language data is not configured, the API still works and stores t
 ### Required env for deployment
 
 - `DASHBOARD_API_KEY` (strong random secret)
-- `VITE_DASHBOARD_API_KEY` (must match backend API key for dashboard calls)
+- `VITE_DASHBOARD_API_KEY` (optional fallback for internal API key mode)
 - `CORS_ALLOWED_ORIGIN` (your deployed frontend origin)
 - `APP_SEED_ENABLED=false` in production
 
 ## Non-goals intentionally excluded
-
-- Full user/account authentication system (RBAC + user lifecycle)
 - CRM integrations
 - WhatsApp automation
 - Microservices

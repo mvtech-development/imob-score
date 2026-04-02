@@ -1,5 +1,7 @@
 package com.imobscore.dto;
 
+import java.util.List;
+
 public record LeadViewResponse(
         Long leadId,
         String leadName,
@@ -7,8 +9,10 @@ public record LeadViewResponse(
         String brokerName,
         String desiredPropertyValue,
         String estimatedCapacity,
+        Integer serasaScore,
         Integer score,
         String classification,
-        String summary
+        String summary,
+        List<LeadAttachmentViewResponse> attachments
 ) {
 }
