@@ -24,7 +24,7 @@ public class LeadService {
     private final LeadScoreRepository leadScoreRepository;
     private final ScoringService scoringService;
     private final SummaryService summaryService;
-    private final OpenAiVisionService openAiVisionService;
+    private final NativeOcrService nativeOcrService;
 
     public LeadService(AgencyRepository agencyRepository,
                        BrokerRepository brokerRepository,
@@ -33,7 +33,7 @@ public class LeadService {
                        LeadScoreRepository leadScoreRepository,
                        ScoringService scoringService,
                        SummaryService summaryService,
-                       OpenAiVisionService openAiVisionService) {
+                       NativeOcrService nativeOcrService) {
         this.agencyRepository = agencyRepository;
         this.brokerRepository = brokerRepository;
         this.leadRepository = leadRepository;
@@ -41,7 +41,7 @@ public class LeadService {
         this.leadScoreRepository = leadScoreRepository;
         this.scoringService = scoringService;
         this.summaryService = summaryService;
-        this.openAiVisionService = openAiVisionService;
+        this.nativeOcrService = nativeOcrService;
     }
 
     @Transactional
@@ -81,11 +81,7 @@ public class LeadService {
         Path target = uploadDir.resolve(fileName);
         Files.write(target, file.getBytes());
 
-        String prompt = type == AttachmentType.SERASA_SCREENSHOT
-                ? "Extract Serasa score from this screenshot. Fields: serasaScore"
-                : "Extract financing info. Fields: creditAmount, bank, installment";
-
-        Map<String, Object> ocr = openAiVisionService.extractFromImage(file.getBytes(), prompt);
+        Map<String, Object> ocr = nativeOcrService.analyzeImage(file.getBytes(), type);
 
         LeadAttachment att = new LeadAttachment();
         att.setLead(lead);

@@ -4,7 +4,7 @@ AI-powered real estate lead qualification platform positioned between traffic ac
 
 ## Architecture
 
-- `backend/`: Java 17 + Spring Boot API + scoring engine + OCR integration hooks (OpenAI)
+- `backend/`: Java 17 + Spring Boot API + scoring engine + native OCR analyzer (Tess4J)
 - `frontend/`: React + Vite mobile-first conversational qualification experience + broker/agency dashboard
 - `uploads/`: local file storage for lead attachment uploads
 
@@ -13,7 +13,7 @@ AI-powered real estate lead qualification platform positioned between traffic ac
 1. Qualification link retrieval (`GET /public/q/{linkSlug}`)
 2. Chat-style lead qualification (progressive conversation)
 3. Lead creation (`POST /public/leads`)
-4. Attachment upload + OCR extraction example with OpenAI Vision (`POST /public/leads/{id}/upload`)
+4. Attachment upload + OCR extraction with native Java OCR analyzer (`POST /public/leads/{id}/upload`)
 5. Lead scoring engine with HIGH/MEDIUM/LOW classes
 6. Auto-generated commercial summary for each lead
 7. Broker and agency dashboards with ranking + metrics
@@ -30,7 +30,7 @@ Environment variables (see `.env.example`):
 - `DB_URL`
 - `DB_USER`
 - `DB_PASSWORD`
-- `OPENAI_API_KEY`
+- `OCR_TESSDATA_PATH` (optional, path to tessdata for Tesseract language packs)
 - `PORT`
 
 ### Default seed data
@@ -80,14 +80,14 @@ Open:
   - Serasa score boost
   - document upload boost
 
-## OpenAI Vision extraction
+## Native OCR extraction
 
-`OpenAiVisionService` calls `/v1/responses` with `input_image` and expects JSON fields:
+`NativeOcrService` uses Java-native OCR (Tess4J/Tesseract bridge) to read text from uploaded screenshots and extract:
 
 - Serasa upload: `serasaScore`
 - Financing upload: `creditAmount`, `bank`, `installment`
 
-If `OPENAI_API_KEY` is not configured, the API still works and stores a fallback OCR note.
+If OCR runtime/language data is not configured, the API still works and stores the OCR fallback/raw analyzer note.
 
 ## Non-goals intentionally excluded
 
